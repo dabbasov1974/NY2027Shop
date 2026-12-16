@@ -20,7 +20,8 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#0f
 .who{font:700 25px/1.2 Caveat,cursive}
 .draft .n{color:#6e1f3a}
 .r.draft .s{margin-left:6px}
-#save{background:#6e1f3a;border-color:#6e1f3a;color:#fff;font-weight:700}
+.gone .n{text-decoration:line-through;color:#8a877c}
+#save{min-height:62px;background:#6e1f3a;border-color:#6e1f3a;color:#fff;font-weight:700}
 #datetext{font:700 23px/1.1 Caveat,cursive}
 .hint{font-size:13px;color:#6e1f3a;margin:8px 0 4px}
 #multibox .hint{margin-top:0}
@@ -86,7 +87,7 @@ main{display:flex;flex-direction:column}
     <input id="qty" class="q" type="number" inputmode="numeric" min="1" max="9999" placeholder="Кол." aria-label="Количество">
     <button type="button" id="add" aria-label="Добавить">+</button>
   </form>
-  <div class="hint warn" id="remind">Не забудьте записать список, иначе другие его не увидят</div>
+  <div class="hint warn" id="remind">Не забудьте записать изменения в списке, иначе другие его не увидят</div>
   <button id="save"></button>
   <button id="go" class="main">Я в магазине - чек лист</button>
   <button id="totools" hidden>Tools</button>
@@ -221,6 +222,13 @@ function openEdit(i){
   $('e-dept').replaceChildren(...S.depts.map(d=>el('option','',d)));$('e-dept').value=i.dept;$('e-dept').hidden=view!=='tools';
   $('modal').hidden=false;
 }
+function strike(i){const id=String(i.id);if(saving)return;removed.has(id)?removed.delete(id):removed.add(id);keep();draw()}
+function mineRow(i){
+  const r=row(i),gone=removed.has(String(i.id)),e=r.children[1],x=r.lastChild;
+  x.onclick=ev=>{ev.stopPropagation();strike(i)};
+  if(gone){r.classList.add('gone');x.textContent='↺';x.setAttribute('aria-label','Вернуть: '+i.name);e.style.visibility='hidden';r.onclick=null}
+  return r;
+}
 function row(i){
   const r=el('div','r');r.append(el('span','n',label(i)));
   const e=el('button','ic','✎'),x=el('button','ic','✕');
@@ -253,10 +261,12 @@ function draw(){
   if(need){$('names').replaceChildren(...S.names.map(n=>{const b=el('button','',n);b.onclick=()=>run('shopIam',{who:n});return b}));return}
   loadDraft();
   const mine=sorted(S.items.filter(i=>i.who===S.me));
-  $('mine').replaceChildren(...mine.map(row),...(S.list?draft.map(draftRow):[]));
+  for(const id of [...removed])if(!mine.some(i=>String(i.id)===id))removed.delete(id);
+  const changes=draft.length+removed.size;
+  $('mine').replaceChildren(...mine.map(mineRow),...(S.list?draft.map(draftRow):[]));
   $('remind').hidden=$('save').hidden=!S.list;
-  $('remind').style.visibility=$('save').style.visibility=draft.length?'':'hidden';$('onehint').hidden=!S.list;$('save').disabled=saving;
-  $('save').textContent=saving?'Записываю...':'Записать список ('+draft.length+')';
+  $('remind').style.visibility=$('save').style.visibility=changes?'':'hidden';$('onehint').hidden=!S.list;$('save').disabled=saving;
+  $('save').textContent=saving?'Записываю...':'Записать изменения в списке ('+[draft.length&&draft.length+' новых',removed.size&&removed.size+' удаленных'].filter(Boolean).join(', ')+')';
   if(S.list&&!mine.length&&!draft.length)$('mine').append(el('div','empty','Вы пока ничего не добавили'));
   const all=[];
   S.depts.forEach(d=>{
@@ -293,12 +303,13 @@ function drawPop(){
 }
 // черновик лежит в телефоне, в таблицу уходит одним запросом по кнопке «Записать»
 let draft=[],draftKey='',batch='',saving=false;
+const removed=new Set();   // зачеркнутые, но еще не записанные удаления
 function loadDraft(){
   const k='shopDraft:'+S.me+(pin?':'+S.list:'');if(k===draftKey)return;
-  draftKey=k;draft=[];batch='';
-  try{const d=JSON.parse(localStorage.getItem(k));if(d){draft=d.items||[];batch=d.batch||''}}catch(e){}
+  draftKey=k;draft=[];batch='';removed.clear();
+  try{const d=JSON.parse(localStorage.getItem(k));if(d){draft=d.items||[];batch=d.batch||'';(d.removed||[]).forEach(x=>removed.add(x))}}catch(e){}
 }
-function keep(){try{localStorage.setItem(draftKey,JSON.stringify({items:draft,batch}))}catch(e){}}
+function keep(){try{localStorage.setItem(draftKey,JSON.stringify({items:draft,batch,removed:[...removed]}))}catch(e){}}
 function add(){
   const name=$('name').value.trim();if(!name){say('Напишите, что купить');$('name').focus();return false}
   draft.push({name,qty:Math.min(9999,Math.max(1,Math.round(Number($('qty').value))||1))});batch='';keep();
@@ -322,10 +333,10 @@ function draftRow(f,n){
 async function save(){
   if($('name').value.trim())add();
   if($('multi').value.trim())addMulti();
-  if(!draft.length||saving)return;
+  if((!draft.length&&!removed.size)||saving)return;
   saving=true;batch=batch||String(Date.now())+Math.random().toString(36).slice(2,6);keep();draw();
-  const sent=draft.length;
-  if(await run('shopBatch',{items:draft.slice(0,sent),batch})){draft.splice(0,sent);batch='';keep()}
+  const sent=draft.length,gone=[...removed];
+  if(await run('shopBatch',{items:draft.slice(0,sent),remove:gone,batch})){draft.splice(0,sent);gone.forEach(id=>removed.delete(id));batch='';keep()}
   else poll();
   saving=false;draw();
 }
@@ -339,7 +350,7 @@ $('totools').onclick=()=>show('tools');
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('list'));
 const close=()=>{$('modal').hidden=true;editing=null};
 $('e-close').onclick=close;
-$('e-del').onclick=()=>{const i=editing;if(confirm('Удалить «'+i.name+'»?')){close();run('shopDel',{id:i.id})}};
+$('e-del').onclick=()=>{const i=editing;if(view==='list'){close();if(!removed.has(String(i.id)))strike(i);return}if(confirm('Удалить «'+i.name+'»?')){close();run('shopDel',{id:i.id})}};
 $('edit').onsubmit=async e=>{e.preventDefault();
   if(await run('shopEdit',{id:editing.id,name:$('e-name').value,qty:$('e-qty').value,dept:$('e-dept').value}))close()};
 function sync(){const v=$('date').value;$('datetext').textContent=v?v.split('-').reverse().join('.'):'Выберите дату';$('new').disabled=!v}
