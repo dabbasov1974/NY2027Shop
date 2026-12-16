@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Список покупок</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#0f4f46;font:16px/1.25 -apple-system,system-ui,sans-serif;color:#2b2a26}
+.head{text-align:center;padding:0 10px 4px;color:#f3e7bd}
+.garland{height:34px;margin:0 -10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34'%3E%3Cpath d='M0 6Q40 36 80 8Q120 36 160 6' fill='none' stroke='%23c9a227' stroke-width='1.5'/%3E%3Cellipse cx='20' cy='22' rx='5' ry='7' fill='%23ff6b5e'/%3E%3Cellipse cx='40' cy='26' rx='5' ry='7' fill='%23f6d77a'/%3E%3Cellipse cx='62' cy='21' rx='5' ry='7' fill='%237fd3ff'/%3E%3Cellipse cx='100' cy='26' rx='5' ry='7' fill='%237fd3ff'/%3E%3Cellipse cx='120' cy='27' rx='5' ry='7' fill='%23ff6b5e'/%3E%3Cellipse cx='140' cy='22' rx='5' ry='7' fill='%23f6d77a'/%3E%3C/svg%3E") repeat-x center top}
+.head h1{margin:0;font:700 32px/1.1 Caveat,cursive;color:#f6d77a}
+.sub{font:500 20px/1.2 Caveat,cursive}
+.who{font:700 25px/1.2 Caveat,cursive}
+.teeth{flex:none;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 12L10 0L20 12Z' fill='%23e8c14d'/%3E%3Cpath d='M6 12L10 6L14 12Z' fill='%230f4f46'/%3E%3C/svg%3E") repeat-x}
+main{background:#fdf6e3;flex:1;padding:8px 12px 20px}
+.teeth.down{flex:none;transform:scaleY(-1);height:12px;margin-bottom:8px}
+.g{display:flex;justify-content:space-between;background:#6e1f3a;color:#f6d77a;font-size:13px;font-weight:600;padding:4px 8px;border-radius:4px;margin-top:8px}
+.r{display:flex;align-items:center;gap:8px;min-height:30px;border-bottom:1px solid #ead9a6;cursor:pointer}
+.r .n{flex:1;overflow-wrap:anywhere}
+.s{font-size:12px;color:#6d6a60}
+.c{width:18px;height:18px;border:1.5px solid #a8841a;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:#fff}
+.done .n{text-decoration:line-through;color:#8a877c}
+.on .c,.done .c{background:#0f4f46;border-color:#0f4f46;color:#f6d77a}
+button,input,select{font:inherit;border-radius:10px}
+button{display:block;width:100%;min-height:44px;margin-top:8px;border:1.5px solid #0f4f46;background:transparent;color:#0f4f46;cursor:pointer}
+button.main{background:#0f4f46;color:#f6d77a;font-weight:600}
+button:disabled{opacity:.45}
+.ic{width:36px;min-height:30px;margin:0;border:0;flex:none;color:#6e1f3a;font-size:18px}
+textarea{width:100%;border:1.5px solid #c9a227;border-radius:10px;background:#fff;color:#2b2a26;padding:8px 10px;font:inherit;resize:vertical}
+input,select{border:1.5px solid #c9a227;background:#fff;color:#2b2a26;padding:8px 10px;height:44px;min-width:0;width:100%;-webkit-appearance:none;appearance:none}
+.add{display:flex;gap:6px;margin-top:10px}
+.add .q{width:84px;flex:none;text-align:center}
+.empty{text-align:center;color:#6d6a60;padding:18px 0}
+.datebox{position:relative;height:44px;margin-top:8px;border:1.5px solid #c9a227;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;overflow:hidden}
+.datebox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+label.chk input{width:20px;height:20px;-webkit-appearance:auto;appearance:auto}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:14px;z-index:5}
+#modal form{background:#fdf6e3;border-radius:14px;border:2px solid #c9a227;width:100%;max-width:420px;padding:12px}
+#modal form>*+*{margin-top:8px}
+#pop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+#pop .box{background:#fdf6e3;border:2px solid #c9a227;border-radius:14px;width:100%;max-width:420px;max-height:100%;display:flex;flex-direction:column;padding:10px 12px}
+#pop .top{display:flex;justify-content:space-between;align-items:center}
+#pop button{flex:none}
+#carry{overflow:auto;min-height:0;margin-top:6px}
+#msg{position:fixed;left:10px;right:10px;bottom:10px;background:#6e1f3a;color:#fff;border-radius:10px;padding:10px;text-align:center;font-size:14px;z-index:6}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+</style></head><body>
+<div class="head"><div class="garland"></div><h1 id="title">Список покупок</h1><div class="sub" id="sub">Загрузка...</div><div class="who" id="who"></div></div>
+<div class="teeth"></div>
+<main>
+<section id="v-list" hidden>
+  <div id="mine"></div>
+  <form class="add" id="addform">
+    <input id="name" placeholder="Что купить?" maxlength="80" autocomplete="off" aria-label="Что купить">
+    <input id="qty" class="q" type="number" inputmode="numeric" min="1" max="999" placeholder="Кол." aria-label="Количество">
+  </form>
+  <button id="add">+ Добавить</button>
+  <button id="go" class="main">Я в магазине</button>
+  <button id="totools" hidden>Tools</button>
+</section>
+<section id="v-store" hidden><div id="all"></div><button class="back">← К моему списку</button></section>
+<section id="v-tools" hidden>
+  <textarea id="bulk" rows="5" placeholder="Тим чипсы 4, кола 6&#10;Лиза яблоки 1 кг" aria-label="Список текстом"></textarea>
+  <button id="parse">Разобрать и добавить</button>
+  <div id="people"></div>
+  <div class="datebox"><span id="datetext">Выберите дату</span><input id="date" type="date" aria-label="Дата списка"></div>
+  <label class="chk"><input type="checkbox" id="notify">Отправить ссылку в группу</label>
+  <button id="new" class="main" disabled>Новый список</button>
+  <button id="refresh">Обновить</button>
+  <button class="back">← К моему списку</button>
+</section>
+<section id="v-who" hidden><p class="empty">Как вас зовут?</p><div class="names" id="names"></div></section>
+</main>
+<div class="teeth down"></div>
+<div id="modal" hidden><form id="edit">
+  <input id="e-name" maxlength="80" aria-label="Название">
+  <input id="e-qty" type="number" inputmode="numeric" min="1" max="999" aria-label="Количество">
+  <select id="e-dept" aria-label="Отдел"></select>
+  <button class="main">Сохранить</button>
+  <button type="button" id="e-del">Удалить</button>
+  <button type="button" id="e-close">Отмена</button>
+</form></div>
+<div id="pop" hidden><div class="box">
+  <div class="top"><b>Не куплено <span id="carrycount"></span></b><button class="ic" id="popclose" aria-label="Закрыть">✕</button></div>
+  <button id="carryall"></button><div id="carry"></div>
+  <button id="create" class="main">Перенести и создать</button>
+</div></div>
+<div id="msg" hidden></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycby8DU2IKUpdWuYxL8V3OnfpPDGwi6Jwa4z7tK6lZQP7PX8ZuJPaDIyBdfl1WhZXU8AL/exec';
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const FEMALE=['Лиза','Настя','Наташа','Света'];
+const picked=new Set();
+let S=null,view='list',ver=0,busy=0,editing=null,timer;
+const pending={};
+function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3500)}
+async function api(action,data){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action,initData:tg?tg.initData:'',list:S&&S.list},data))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error);return j;
+}
+// изменение: ждем ответ и показываем свежий список
+async function run(action,data){
+  ver++;busy++;
+  try{const j=await api(action,data);ver++;S=j;return true}
+  catch(e){say(e.message);return false}
+  finally{busy--;draw()}
+}
+// фоновое обновление: устаревший ответ не должен затирать новые галки
+async function poll(){
+  if(busy)return;const v=ver;
+  try{const j=await api('shopState');if(v===ver&&!busy){S=j;draw()}}catch(e){if(!S){$('sub').textContent=e.message}}
+}
+function show(v){view=v;draw();scrollTo(0,0);if(v!=='list'||!S)poll()}
+const label=i=>i.name+' · '+i.qty;
+const sorted=a=>a.slice().sort((x,y)=>S.depts.indexOf(x.dept)-S.depts.indexOf(y.dept)||Number(x.id)-Number(y.id));
+function openEdit(i){
+  editing=i;$('e-name').value=i.name;$('e-qty').value=i.qty;
+  $('e-dept').replaceChildren(...S.depts.map(d=>el('option','',d)));$('e-dept').value=i.dept;$('e-dept').hidden=view!=='tools';
+  $('modal').hidden=false;
+}
+function row(i){
+  const r=el('div','r');r.append(el('span','n',label(i)));
+  const e=el('button','ic','✎'),x=el('button','ic','✕');
+  e.setAttribute('aria-label','Исправить: '+i.name);x.setAttribute('aria-label','Удалить: '+i.name);
+  e.onclick=ev=>{ev.stopPropagation();openEdit(i)};
+  x.onclick=ev=>{ev.stopPropagation();if(confirm('Удалить «'+i.name+'»?'))run('shopDel',{id:i.id})};
+  r.onclick=()=>openEdit(i);r.append(e,x);return r;
+}
+async function check(i,on){
+  pending[i.id]=on;draw();
+  ver++;busy++;
+  try{const j=await api('shopCheck',{id:i.id,on});ver++;S=j}
+  catch(e){say(e.message)}
+  finally{busy--;if(pending[i.id]===on)delete pending[i.id];draw()}
+}
+function draw(){
+  if(!S)return;
+  const need=S.list&&!S.me;
+  const v=need?'who':view;
+  ['list','store','tools','who'].forEach(n=>$('v-'+n).hidden=n!==v);
+  const on=i=>i.id in pending?pending[i.id]:!!i.by;
+  const done=S.items.filter(on).length;
+  $('title').textContent=v==='store'?'В магазине':v==='tools'?'Tools':'Список покупок';
+  $('sub').textContent=!S.list?'Список еще не открыт':'на '+S.date+(v==='list'?'':' · куплено '+done+' из '+S.items.length);
+  $('who').textContent=v==='list'?S.me||'':'';
+  $('totools').hidden=!S.admin;
+  $('bulk').hidden=$('parse').hidden=!S.list;
+  $('addform').hidden=$('add').hidden=$('go').hidden=!S.list;
+  if(need){$('names').replaceChildren(...S.names.map(n=>{const b=el('button','',n);b.onclick=()=>run('shopIam',{who:n});return b}));return}
+  const mine=sorted(S.items.filter(i=>i.who===S.me));
+  $('mine').replaceChildren(...mine.map(row));
+  if(S.list&&!mine.length)$('mine').append(el('div','empty','Вы пока ничего не добавили'));
+  const all=[];
+  S.depts.forEach(d=>{
+    const a=sorted(S.items.filter(i=>i.dept===d));if(!a.length)return;
+    all.push(el('div','g',d));
+    a.forEach(i=>{
+      const c=on(i),who=i.id in pending?(c?S.me:''):i.by;
+      const r=el('div','r'+(c?' done':''));r.setAttribute('role','checkbox');r.setAttribute('aria-checked',c);
+      r.append(el('span','c',c?'✓':''),el('span','n',label(i)),el('span','s',c?(FEMALE.includes(who)?'взяла ':'взял ')+who:i.who));
+      r.onclick=()=>check(i,!c);all.push(r);
+    });
+  });
+  $('all').replaceChildren(...all);
+  if(!all.length)$('all').append(el('div','empty','Список пуст'));
+  const people=[];
+  S.names.forEach(n=>{
+    const a=sorted(S.items.filter(i=>i.who===n));if(!a.length)return;
+    const g=el('div','g');g.append(el('span','',n),el('span','',a.length));people.push(g,...a.map(row));
+  });
+  $('people').replaceChildren(...people);
+  if(!$('pop').hidden)drawPop();
+}
+const unbought=()=>sorted(S.items.filter(i=>!i.by));
+function drawPop(){
+  const left=unbought(),n=left.filter(i=>picked.has(i.id)).length,all=left.length&&n===left.length;
+  $('carrycount').textContent='· отмечено '+n+' из '+left.length;
+  $('carryall').textContent=all?'Снять все':'Отметить все';
+  $('carryall').onclick=()=>{left.forEach(i=>all?picked.delete(i.id):picked.add(i.id));drawPop()};
+  $('carry').replaceChildren(...left.map(i=>{
+    const c=picked.has(i.id),r=el('div','r'+(c?' on':''));r.setAttribute('role','checkbox');r.setAttribute('aria-checked',c);
+    r.append(el('span','c',c?'✓':''),el('span','n',label(i)),el('span','s',i.who));
+    r.onclick=()=>{c?picked.delete(i.id):picked.add(i.id);drawPop()};return r;
+  }));
+}
+async function add(){
+  const name=$('name').value.trim();if(!name){say('Напишите, что купить');$('name').focus();return}
+  $('add').disabled=true;
+  if(await run('shopAdd',{name,qty:$('qty').value||1})){$('name').value='';$('qty').value=''}
+  $('add').disabled=false;
+}
+$('add').onclick=add;
+$('addform').onsubmit=e=>{e.preventDefault();add()};
+$('qty').onkeydown=$('name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+$('go').onclick=()=>show('store');
+$('totools').onclick=()=>show('tools');
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('list'));
+const close=()=>{$('modal').hidden=true;editing=null};
+$('e-close').onclick=close;
+$('e-del').onclick=()=>{const i=editing;if(confirm('Удалить «'+i.name+'»?')){close();run('shopDel',{id:i.id})}};
+$('edit').onsubmit=async e=>{e.preventDefault();
+  if(await run('shopEdit',{id:editing.id,name:$('e-name').value,qty:$('e-qty').value,dept:$('e-dept').value}))close()};
+function sync(){const v=$('date').value;$('datetext').textContent=v?v.split('-').reverse().join('.'):'Выберите дату';$('new').disabled=!v}
+$('date').oninput=$('date').onchange=sync;
+$('date').onclick=()=>{try{$('date').showPicker()}catch(e){}};
+const newDate=()=>$('date').value.split('-').reverse().join('.');
+async function create(){
+  const carry=unbought().filter(i=>picked.has(i.id)).map(i=>i.id);
+  $('new').disabled=$('create').disabled=true;
+  if(await run('shopNew',{date:newDate(),notify:$('notify').checked,carry})){$('date').value='';picked.clear();$('pop').hidden=true}
+  $('create').disabled=false;sync();
+}
+$('new').onclick=()=>{
+  picked.clear();
+  if(unbought().length){$('pop').hidden=false;drawPop();return}
+  if(confirm('Начать новый список на '+newDate()+'?'))create();
+};
+$('create').onclick=create;
+$('popclose').onclick=()=>$('pop').hidden=true;
+$('refresh').onclick=poll;
+$('parse').onclick=async()=>{
+  const text=$('bulk').value.trim();if(!text){say('Вставьте список');return}
+  $('parse').disabled=true;const n=S.items.length;
+  if(await run('shopBulk',{text})){$('bulk').value='';say('Добавлено: '+(S.items.length-n))}
+  $('parse').disabled=false;
+};
+setInterval(()=>{if(!document.hidden&&view==='store'&&$('modal').hidden)poll()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+poll();
+</script></body></html>
