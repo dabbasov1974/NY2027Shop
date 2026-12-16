@@ -67,6 +67,7 @@ main{display:flex;flex-direction:column}
 #v-list{flex:1;display:flex;flex-direction:column}
 #totools{margin-top:auto}
 #go{margin-bottom:8px}
+#mine{margin-top:8px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 </style></head><body>
 <div class="head"><div class="garland"></div><h1 id="title">Список покупок</h1><div class="sub" id="sub">Загрузка...</div><div class="who" id="who"></div></div>
@@ -76,18 +77,18 @@ main{display:flex;flex-direction:column}
   <div id="multibox">
     <div class="hint">Напишите через запятую или продиктуйте, говоря «запятая» между товарами</div>
     <textarea id="multi" rows="3" placeholder="яблоки 2 кг, вода 20 бутылок, виски одна бутылка" aria-label="Список покупок текстом"></textarea>
-    <button id="addmulti">Добавить списком</button>
+    <button id="addmulti">↓ Добавить описание в список ↓</button>
   </div>
-  <div id="mine"></div>
   <div class="hint" id="onehint">Можно добавлять по одному: товар, количество и «+»</div>
   <form class="add" id="addform">
     <input id="name" placeholder="Что купить?" maxlength="80" autocomplete="off" aria-label="Что купить">
     <input id="qty" class="q" type="number" inputmode="numeric" min="1" max="9999" placeholder="Кол." aria-label="Количество">
     <button type="button" id="add" aria-label="Добавить">+</button>
   </form>
+  <div id="mine"></div>
   <div class="hint warn" id="remind" hidden>Не забудьте записать список, иначе другие его не увидят</div>
   <button id="save" hidden></button>
-  <button id="go" class="main">Я в магазине</button>
+  <button id="go" class="main">Я в магазине - чек лист</button>
   <button id="totools" hidden>Tools</button>
 </section>
 <section id="v-store" hidden><div id="all"></div><button class="back">← К моему списку</button></section>
