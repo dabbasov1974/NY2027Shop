@@ -79,15 +79,15 @@ main{display:flex;flex-direction:column}
     <textarea id="multi" rows="3" placeholder="яблоки 2 кг, вода 20 бутылок, виски одна бутылка" aria-label="Список покупок текстом"></textarea>
     <button id="addmulti">↓ Добавить описание в список ↓</button>
   </div>
+  <div id="mine"></div>
   <div class="hint" id="onehint">Можно добавлять по одному: товар, количество и «+»</div>
   <form class="add" id="addform">
     <input id="name" placeholder="Что купить?" maxlength="80" autocomplete="off" aria-label="Что купить">
     <input id="qty" class="q" type="number" inputmode="numeric" min="1" max="9999" placeholder="Кол." aria-label="Количество">
     <button type="button" id="add" aria-label="Добавить">+</button>
   </form>
-  <div id="mine"></div>
-  <div class="hint warn" id="remind" hidden>Не забудьте записать список, иначе другие его не увидят</div>
-  <button id="save" hidden></button>
+  <div class="hint warn" id="remind">Не забудьте записать список, иначе другие его не увидят</div>
+  <button id="save"></button>
   <button id="go" class="main">Я в магазине - чек лист</button>
   <button id="totools" hidden>Tools</button>
 </section>
@@ -254,8 +254,8 @@ function draw(){
   loadDraft();
   const mine=sorted(S.items.filter(i=>i.who===S.me));
   $('mine').replaceChildren(...mine.map(row),...(S.list?draft.map(draftRow):[]));
-  $('save').hidden=!S.list||!draft.length;
-  $('remind').hidden=!S.list||!draft.length;$('onehint').hidden=!S.list;$('save').disabled=saving;
+  $('remind').hidden=$('save').hidden=!S.list;
+  $('remind').style.visibility=$('save').style.visibility=draft.length?'':'hidden';$('onehint').hidden=!S.list;$('save').disabled=saving;
   $('save').textContent=saving?'Записываю...':'Записать список ('+draft.length+')';
   if(S.list&&!mine.length&&!draft.length)$('mine').append(el('div','empty','Вы пока ничего не добавили'));
   const all=[];
@@ -302,7 +302,7 @@ function keep(){try{localStorage.setItem(draftKey,JSON.stringify({items:draft,ba
 function add(){
   const name=$('name').value.trim();if(!name){say('Напишите, что купить');$('name').focus();return false}
   draft.push({name,qty:Math.min(9999,Math.max(1,Math.round(Number($('qty').value))||1))});batch='';keep();
-  $('name').value='';$('qty').value='';draw();$('name').focus();return true;
+  $('name').value='';$('qty').value='';draw();$('name').blur();$('qty').blur();return true;
 }
 function addMulti(){
   const found=$('multi').value.replace(/[ ,]*запятая[ ,]*/gi,', ').split(/\n|;|,(?!\d)/)
@@ -325,7 +325,7 @@ async function save(){
   if(!draft.length||saving)return;
   saving=true;batch=batch||String(Date.now())+Math.random().toString(36).slice(2,6);keep();draw();
   const sent=draft.length;
-  if(await run('shopBatch',{items:draft.slice(0,sent),batch})){draft.splice(0,sent);batch='';keep();say('Записано: '+sent)}
+  if(await run('shopBatch',{items:draft.slice(0,sent),batch})){draft.splice(0,sent);batch='';keep()}
   else poll();
   saving=false;draw();
 }
