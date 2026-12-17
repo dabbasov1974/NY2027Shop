@@ -34,7 +34,8 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#0f
 main{background:#fdf6e3;flex:1;padding:8px 12px 20px}
 .teeth.down{flex:none;transform:scaleY(-1);height:12px;margin-bottom:8px}
 .g{display:flex;justify-content:space-between;background:#6e1f3a;color:#f6d77a;font:700 22px/1.1 Caveat,cursive;padding:4px 10px;border-radius:4px;margin-top:8px}
-.r{display:flex;align-items:center;gap:8px;min-height:30px;border-bottom:1px solid #ead9a6;cursor:pointer}
+.r{display:flex;align-items:center;gap:8px;min-height:30px;border-bottom:1px solid #ead9a6}
+.r[role=checkbox]{cursor:pointer}
 .r .n{flex:1;overflow-wrap:anywhere}
 .s{font-size:12px;color:#6d6a60}
 .c{width:18px;height:18px;border:1.5px solid #a8841a;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:#fff}
@@ -228,7 +229,7 @@ function strike(i){const id=String(i.id);if(saving)return;removed.has(id)?remove
 function mineRow(i){
   const r=row(i),gone=removed.has(String(i.id)),e=r.children[1],x=r.lastChild;
   x.onclick=ev=>{ev.stopPropagation();strike(i)};
-  if(gone){r.classList.add('gone');x.textContent='↺';x.setAttribute('aria-label','Вернуть: '+i.name);e.style.visibility='hidden';r.onclick=null}
+  if(gone){r.classList.add('gone');x.textContent='↺';x.setAttribute('aria-label','Вернуть: '+i.name);e.style.visibility='hidden'}
   return r;
 }
 function row(i){
@@ -237,7 +238,7 @@ function row(i){
   e.setAttribute('aria-label','Исправить: '+i.name);x.setAttribute('aria-label','Удалить: '+i.name);
   e.onclick=ev=>{ev.stopPropagation();openEdit(i)};
   x.onclick=ev=>{ev.stopPropagation();if(confirm('Удалить «'+i.name+'»?'))run('shopDel',{id:i.id})};
-  r.onclick=()=>openEdit(i);r.append(e,x);return r;
+  r.append(e,x);return r;
 }
 async function check(i,on){
   pending[i.id]=on;draw();
@@ -330,7 +331,7 @@ function draftRow(f,n){
   const e=el('button','ic','✎'),x=el('button','ic','✕');
   e.setAttribute('aria-label','Исправить: '+f.name);x.setAttribute('aria-label','Удалить: '+f.name);
   const drop=()=>{draft.splice(n,1);batch='';keep();draw()};
-  e.onclick=()=>{if(saving)return;if($('name').value.trim()){say('Сначала добавьте то, что в поле');return}$('name').value=f.name;$('qty').value=f.qty;drop();$('name').focus()};
+  e.onclick=()=>{if(!saving)openEdit(f)};
   x.onclick=()=>{if(!saving)drop()};r.append(e,x);return r;
 }
 async function save(){
@@ -353,8 +354,13 @@ $('totools').onclick=()=>show('tools');
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('list'));
 const close=()=>{$('modal').hidden=true;editing=null};
 $('e-close').onclick=close;
-$('e-del').onclick=()=>{const i=editing;if(view==='list'){close();if(!removed.has(String(i.id)))strike(i);return}if(confirm('Удалить «'+i.name+'»?')){close();run('shopDel',{id:i.id})}};
+$('e-del').onclick=()=>{const i=editing;if(draft.includes(i)){draft.splice(draft.indexOf(i),1);batch='';keep();close();draw();return}if(view==='list'){close();if(!removed.has(String(i.id)))strike(i);return}if(confirm('Удалить «'+i.name+'»?')){close();run('shopDel',{id:i.id})}};
 $('edit').onsubmit=async e=>{e.preventDefault();
+  // незаписанная позиция правится прямо в черновике, без обращения к таблице
+  if(draft.includes(editing)){
+    const name=$('e-name').value.trim();if(!name){say('Напишите название');return}
+    editing.name=name;editing.qty=Math.min(9999,Math.max(1,Math.round(Number($('e-qty').value))||1));batch='';keep();close();draw();return;
+  }
   if(await run('shopEdit',{id:editing.id,name:$('e-name').value,qty:$('e-qty').value,dept:$('e-dept').value}))close()};
 function sync(){const v=$('date').value;$('datetext').textContent=v?v.split('-').reverse().join('.'):'Выберите дату';$('new').disabled=!v}
 $('date').oninput=$('date').onchange=sync;
