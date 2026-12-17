@@ -20,6 +20,8 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#0f
 .who{font:700 25px/1.2 Caveat,cursive}
 .draft .n{color:#6e1f3a}
 .r.draft .s{margin-left:6px}
+#remind.off{color:#9a978c}
+#save:disabled{background:#d9d5c6;border-color:#d9d5c6;color:#85827a;opacity:1}
 .gone .n{text-decoration:line-through;color:#8a877c}
 #save{min-height:62px;background:#6e1f3a;border-color:#6e1f3a;color:#fff;font-weight:700}
 #datetext{font:700 23px/1.1 Caveat,cursive}
@@ -265,8 +267,9 @@ function draw(){
   const changes=draft.length+removed.size;
   $('mine').replaceChildren(...mine.map(mineRow),...(S.list?draft.map(draftRow):[]));
   $('remind').hidden=$('save').hidden=!S.list;
-  $('remind').style.visibility=$('save').style.visibility=changes?'':'hidden';$('onehint').hidden=!S.list;$('save').disabled=saving;
-  $('save').textContent=saving?'Записываю...':'Записать изменения в списке ('+[draft.length&&draft.length+' новых',removed.size&&removed.size+' удаленных'].filter(Boolean).join(', ')+')';
+  $('remind').classList.toggle('off',!changes);$('onehint').hidden=!S.list;$('save').disabled=saving||!changes;
+  const counts=[draft.length&&draft.length+' новых',removed.size&&removed.size+' удаленных'].filter(Boolean).join(', ');
+  $('save').textContent=saving?'Записываю...':'Записать изменения в списке'+(counts?' ('+counts+')':'');
   if(S.list&&!mine.length&&!draft.length)$('mine').append(el('div','empty','Вы пока ничего не добавили'));
   const all=[];
   S.depts.forEach(d=>{
